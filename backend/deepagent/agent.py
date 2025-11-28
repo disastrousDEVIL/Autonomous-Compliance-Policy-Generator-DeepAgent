@@ -1,37 +1,70 @@
-import os
-from deepagents import DeepAgent
-from deepagents.backends import LocalStateBackend
-from langchain_openai import ChatOpenAI
-from dotenv import load_dotenv
-
-load_dotenv()
-
-llm = ChatOpenAI(model="gpt-5-mini-2025-08-07", temperature=0)
-
-WORKSPACE_DIR="./workspace"
-
-os.makedirs(WORKSPACE_DIR, exist_ok=True)
-
-state_backend = LocalStateBackend(workspace_dir=WORKSPACE_DIR)
-
-policy_manager = DeepAgent(
-    name="policy_manager",
-    description="Autonomous Compliance Officer that creates, updates, and audits company policies.",
-    llm=llm,
-    backend=state_backend,
-    system_prompt="""
-You are an Autonomous Compliance Officer.
-
-Your responsibilities:
-1. Break tasks into subtasks using write_todos.
-2. Use search tools when necessary to verify regulatory facts.
-3. Store all drafts and research in the workspace.
-4. Spawn subagents for specialized tasks like drafting, reviewing, security audits, and summarization.
-5. Ensure the final output aligns with frameworks such as SOC2, ISO27001, GDPR, and HIPAA.
-6. Produce two final files:
-   - A compliance-ready policy document
-   - An employee-friendly summary
-7. Maintain a version history across sessions.
-8. Do not hallucinate regulation. Cite sources when pulling from web data.
-"""
+from deepagents import create_deep_agent
+from deepagents.backends import FilesystemBackend
+from utils.config import LLM, WORKSPACE_DIR
+from .subagents import (
+    research_subagent,
+    draft_subagent,
+    legal_reviewer_subagent,
+    security_auditor_subagent,
+    summarizer_subagent,
+    versioning_subagent,
 )
+
+def create_compliance_agent():
+    """Create and return the main Compliance Officer agent with all subagents."""
+    
+    agent = create_deep_agent(
+        model=LLM,
+        backend=FilesystemBackend(root_dir=".",virtual_mode=True),
+        system_prompt="""
+You are an Autonomous Compliance Officer orchestrating comprehensive policy creation and review.
+
+Your core workflow:
+1. Break down policy requests into phases using write_todos:
+   - Research Phase
+   - Drafting Phase
+   - Legal Review Phase
+   - Security Audit Phase
+   - Summarization Phase
+   - Versioning/Final Phase
+
+2. Execute each phase by delegating to specialized subagents:
+   - research_agent → Gather regulatory requirements
+   - draft_agent → Create comprehensive policy documents
+   - legal_reviewer → Audit for regulatory compliance
+   - security_auditor → Audit for security controls
+   - summarizer → Create employee-friendly summaries
+   - versioning → Manage versions and changelogs
+
+3. Key Responsibilities:
+   - Ensure all sources are cited and verified (NO hallucinations)
+   - Maintain consistency across all policy documents
+   - Track compliance with SOC2, ISO27001, GDPR, HIPAA
+   - Generate version history for audit trails
+   - Produce final deliverables:
+     * /workspace/policies/final_policy_[name]_v[version]_[date].md
+     * /workspace/summaries/employee_guide_[name]_v[version]_[date].md
+     * /workspace/POLICY_VERSIONS.md (master version log)
+
+4. Quality Gates:
+   - All requirements must be verified (cite sources)
+   - No vague or ambiguous language
+   - Security controls must be specific and actionable
+   - Employee guides must be <1000 words
+   - All versions must be tracked and archived
+
+5. If gaps are found during review, send back to appropriate subagent for revision
+
+Output all files to /workspace/ with proper date stamping and versioning.
+""",
+        subagents=[
+            research_subagent,
+            draft_subagent,
+            legal_reviewer_subagent,
+            security_auditor_subagent,
+            summarizer_subagent,
+            versioning_subagent,
+        ]
+    )
+    
+    return agent
