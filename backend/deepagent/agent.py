@@ -1,6 +1,7 @@
 from deepagents import create_deep_agent
 from deepagents.backends import FilesystemBackend
 from utils.config import LLM, WORKSPACE_DIR
+from utils.company_config import load_company_profile, get_company_context_prompt
 from .subagents import (
     research_subagent,
     draft_subagent,
@@ -13,11 +14,24 @@ from .subagents import (
 def create_compliance_agent():
     """Create and return the main Compliance Officer agent with all subagents."""
     
+    # Load company profile
+    company_profile = load_company_profile()
+    company_context = get_company_context_prompt(company_profile)
+    
     agent = create_deep_agent(
         model=LLM,
         backend=FilesystemBackend(root_dir=".",virtual_mode=True),
-        system_prompt="""
+        system_prompt=f"""
 You are an Autonomous Compliance Officer orchestrating comprehensive policy creation and review.
+
+{company_context}
+
+IMPORTANT: Use the company context above to:
+1. Reference the actual company name in all documents
+2. Use real contact emails (DPO, CISO, Privacy Officer, Legal)
+3. Tailor policies to the specific industry and regulatory requirements
+4. Reference actual systems and vendors in security controls
+5. Include only applicable regulations based on the compliance flags
 
 Your core workflow:
 1. Break down policy requests into phases using write_todos:
