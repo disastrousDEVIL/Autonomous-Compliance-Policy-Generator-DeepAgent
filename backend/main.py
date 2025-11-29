@@ -1,14 +1,35 @@
+import os
+from dotenv import load_dotenv
 from deepagent.agent import create_compliance_agent
+from langsmith import traceable
+
+load_dotenv()
+
+os.environ["LANGSMITH_TRACING_V2"] = "true"
+os.environ["LANGSMITH_PROJECT"] = "Compliance Agent"
+
+@traceable(name="policy_creation_workflow")
+def run_policy_workflow(agent, user_input):
+    """Traced workflow for policy creation"""
+    return agent.invoke(user_input)
 
 if __name__ == "__main__":
-    # Create the compliance agent
-    agent = create_compliance_agent()
-    
-    # Run policy creation workflow
-    result = agent.invoke({
-        "messages": [{
-            "role": "user",
-            "content": """
+    try:
+        print("=" * 80)
+        print("🚀 STARTING AUTONOMOUS COMPLIANCE OFFICER")
+        print("=" * 80)
+        
+        # Create agent
+        print("\n📋 Initializing agent...")
+        agent = create_compliance_agent()
+        print("✓ Agent created successfully\n")
+        
+        # Run with tracing
+        print("🔍 Processing request (with LangSmith tracing)...")
+        result = run_policy_workflow(agent, {
+            "messages": [{
+                "role": "user",
+                "content": """
 Create a comprehensive Data Protection Policy that covers:
 1. GDPR compliance requirements
 2. HIPAA compliance requirements  
@@ -23,48 +44,47 @@ Deliver:
 - Employee-friendly summary
 - Version history log
 """
-        }]
-    })
-    
-    print("=" * 80)
-    print("POLICY CREATION WORKFLOW COMPLETE")
-    print("=" * 80)
-    if isinstance(result, dict) and "messages" in result:
-        last_msg = result["messages"][-1]
-        content = last_msg.get("content") if isinstance(last_msg, dict) else last_msg.content
-    else:
-        content = str(result)
-    
-    print(content)
-    
-    # Hardcoded output summary (not AI-generated)
-    print("\n" + "=" * 80)
-    print("📁 OUTPUT FILES - Your deliverables are ready!")
-    print("=" * 80)
-    print("""
+            }]
+        })
+        
+        print("\n" + "=" * 80)
+        print("✅ POLICY CREATION WORKFLOW COMPLETE")
+        print("=" * 80)
+        
+        # Extract result
+        if isinstance(result, dict) and "messages" in result:
+            last_msg = result["messages"][-1]
+            content = last_msg.get("content") if isinstance(last_msg, dict) else last_msg.content
+        else:
+            content = str(result)
+        
+        print("\n" + content)
+        
+        # Output summary
+        print("\n" + "=" * 80)
+        print("📁 OUTPUT FILES")
+        print("=" * 80)
+        print("""
 CORE DELIVERABLES:
-  ✓ workspace/policies/final_policy_Data_Protection_v1.0_*.md   - Final Policy Document
-  ✓ workspace/summaries/employee_guide_Data_Protection_v1.0_*.md - Employee Guide
-  ✓ workspace/POLICY_VERSIONS.md                                 - Master Version Log
+  ✓ workspace/policies/                    - Final Policy Documents
+  ✓ workspace/summaries/                   - Employee-Friendly Guides
+  ✓ workspace/POLICY_VERSIONS.md           - Master Version Log
 
-SUPPORTING TEMPLATES:
-  ✓ workspace/templates/baa_template.md        - HIPAA Business Associate Agreement
-  ✓ workspace/templates/dpa_template.md        - GDPR Data Processing Agreement
-  ✓ workspace/templates/tia_template.md        - Transfer Impact Assessment
-  ✓ workspace/templates/retention_schedule.md  - Records Retention Schedule
+RESEARCH & ANALYSIS:
+  ✓ workspace/research/                    - Regulatory Requirements
+  ✓ workspace/reviews/                     - Legal Compliance Reviews
+  ✓ workspace/audits/                      - Security Audit Findings
 
-RESEARCH & REVIEW FILES:
-  ✓ workspace/research/gdpr_requirements.md    - GDPR Requirements
-  ✓ workspace/research/hipaa_requirements.md   - HIPAA Requirements
-  ✓ workspace/research/soc2_requirements.md    - SOC2 Requirements
-  ✓ workspace/research/iso27001_requirements.md - ISO27001 Requirements
-  ✓ workspace/reviews/legal_review_*.md        - Legal Compliance Review
-  ✓ workspace/audits/security_audit_*.md       - Security Audit Findings
-
-VERSION HISTORY:
-  ✓ workspace/policies/VERSION_HISTORY.md      - Policy Version History
-  ✓ workspace/archive/                         - Archived Previous Versions
+VERSION CONTROL:
+  ✓ workspace/archive/                     - Previous Versions
 """)
-    print("=" * 80)
-    print("✅ All files saved to ./workspace/ directory")
-    print("=" * 80)
+        print("=" * 80)
+        print("✅ Workflow completed!")
+        print("📊 View traces: https://smith.langchain.com/")
+        print("=" * 80)
+        
+    except Exception as e:
+        import traceback
+        print(f"\n❌ ERROR: {e}")
+        traceback.print_exc()
+        exit(1)
