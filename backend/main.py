@@ -1,7 +1,4 @@
-try:
-    from backend.deepagent.agent import create_compliance_agent
-except ModuleNotFoundError:
-    from deepagent.agent import create_compliance_agent
+from deepagent.agent import create_compliance_agent
 
 if __name__ == "__main__":
     # Create the compliance agent
